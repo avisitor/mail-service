@@ -39,6 +39,7 @@ keys/jwks.json
 
 # Prisma / DB
 prisma/.env
+prisma/generated/
 
 # Optional editor
 .vscode/
