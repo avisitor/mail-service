@@ -171,6 +171,14 @@ elif [ "$FRAMEWORK" = "vitest" ]; then
     RC=$?
   fi
 
+  # A native crash (e.g. Prisma query engine abort) can kill vitest before it
+  # writes its JSON. Fail loudly here instead of emitting a Python traceback.
+  if [ ! -f "$RAW.json" ]; then
+    echo "❌ vitest produced no JSON report ($RAW.json missing; exit $RC)." >&2
+    echo "   See tests/reports/console-$TS.log for the underlying failure." >&2
+    exit 1
+  fi
+
   # Convert Vitest JSON -> canonical JSON report
   python3 - "$RAW.json" "$JSON_REPORT" <<'PY'
 import sys, json
@@ -223,6 +231,11 @@ PY
 fi
 
 # --- Summary ---
+if [ ! -f "$JSON_REPORT" ]; then
+  echo "❌ No JSON report was produced ($JSON_REPORT)." >&2
+  echo "   See tests/reports/console-$TS.log for the underlying failure." >&2
+  exit 1
+fi
 if [ "$SUMMARY_ONLY" != "1" ]; then
   python3 - "$JSON_REPORT" <<'PY'
 import json, sys
