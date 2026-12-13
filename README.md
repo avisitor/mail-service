@@ -1309,6 +1309,16 @@ npx prisma migrate reset
 npm run prisma:migrate
 ```
 
+### Prisma ORM 7
+
+`prisma` and `@prisma/client` are pinned to `^7.10.1`. Do not install bare
+`prisma` from npm: `latest` is the ORM 8 release candidate, whose CLI cannot
+read `schema.prisma`. The datasource URL lives in `prisma.config.ts`, not in
+`schema.prisma`, and the Rust-free client is generated into
+`prisma/generated/client` on `npm install` (via `postinstall`) or with
+`npm run prisma:generate`. App code imports that generated client and passes a
+`PrismaMariaDb` adapter built from `DATABASE_URL`; see `src/db/prisma.ts`.
+
 ### SMTP/Email Issues
 ```bash
 # Test SMTP connection
