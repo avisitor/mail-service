@@ -12,21 +12,18 @@ let prisma: PrismaClient | undefined;
 
 export function isPrismaDisabled() { return prismaDisabled; }
 
+export function createAdapter(url: string): PrismaMariaDb {
+  return new PrismaMariaDb(url);
+}
+
 export function getPrisma(): PrismaClient {
   if (prismaDisabled) {
     throw new Error('Prisma disabled (DATABASE_URL must start with mysql://)');
   }
   if (!prisma) {
-    const url = new URL(rawUrl);
-    const database = decodeURIComponent(url.pathname.slice(1));
-    const adapter = new PrismaMariaDb({
-      host: url.hostname,
-      port: url.port ? Number(url.port) : 3306,
-      user: decodeURIComponent(url.username),
-      password: decodeURIComponent(url.password),
-      database
-    }, { database });
-    prisma = new PrismaClient({ adapter });
+    // Pass the URL through: the adapter rewrites mysql:// to mariadb:// and lets
+    // the driver parse every query parameter (TLS, pool size, timeouts, socket).
+    prisma = new PrismaClient({ adapter: createAdapter(rawUrl) });
   }
   return prisma;
 }

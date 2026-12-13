@@ -2,18 +2,11 @@
 
 // Script to create test tenant and app data for SMTP configuration testing
 // Canonical client setup lives in src/db/prisma.ts; keep this in sync.
+// The v7 generator emits TypeScript, so plain Node needs the built JS: run `npm run build` first.
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
-import { PrismaClient } from '../prisma/generated/client/client.js';
+import { PrismaClient } from '../dist/prisma/generated/client/client.js';
 
-const url = new URL(process.env.DATABASE_URL || '');
-const database = decodeURIComponent(url.pathname.slice(1));
-const adapter = new PrismaMariaDb({
-  host: url.hostname,
-  port: url.port ? Number(url.port) : 3306,
-  user: decodeURIComponent(url.username),
-  password: decodeURIComponent(url.password),
-  database
-}, { database });
+const adapter = new PrismaMariaDb(process.env.DATABASE_URL || '');
 const prisma = new PrismaClient({ adapter });
 
 async function createTestData() {

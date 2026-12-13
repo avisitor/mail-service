@@ -3,6 +3,7 @@ import { config, flags } from './config.js';
 import { workerTick } from './modules/worker/service.js';
 import { markDbReady } from './db/state.js';
 import { getPrisma, isPrismaDisabled } from './db/prisma.js';
+import { checkDatabase, isDatabaseInitError } from './db/preflight.js';
 
 async function main() {
   const dbUrlRaw = config.databaseUrl || '';
@@ -39,7 +40,7 @@ async function main() {
   if (dbValid && !isPrismaDisabled()) {
     try {
       const prisma = getPrisma();
-      await prisma.$connect();
+      await checkDatabase(prisma);
   dbReady = true;
   markDbReady();
       app.log.info('database preflight succeeded');
@@ -59,7 +60,7 @@ async function main() {
             }
           } catch (e: any) {
             workerErrorCount += 1;
-            const initErr = e?.name === 'PrismaClientInitializationError' || /Error validating datasource/i.test(e?.message || '');
+            const initErr = isDatabaseInitError(e);
             if (initErr) {
               app.log.error({ err: e }, 'worker encountered Prisma initialization error; stopping scheduler to prevent noise');
               clearInterval(handle);
