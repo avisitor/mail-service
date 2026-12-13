@@ -29,8 +29,8 @@ describe('SMS Configuration Management (Self-Contained)', () => {
     await prisma.smsConfig.deleteMany({
       where: {
         OR: [
-          { sid: { startsWith: 'ACtest' } },
-          { fromNumber: { startsWith: '+1555555' } }
+          { sid: { startsWith: 'ACself' } },
+          { fromNumber: { startsWith: '+1666666' } }
         ]
       }
     });
@@ -81,9 +81,9 @@ describe('SMS Configuration Management (Self-Contained)', () => {
         scope: 'APP',
         tenantId: tenant.id,
         appId: twilioApp.id,
-        sid: `ACtest${Date.now()}app`,
+        sid: `ACself${Date.now()}app`,
         token: encrypt('test-auth-token-app'),
-        fromNumber: `+1555555${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`,
+        fromNumber: `+1666666${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`,
         isActive: true
       }
     });
@@ -94,9 +94,9 @@ describe('SMS Configuration Management (Self-Contained)', () => {
       data: {
         scope: 'TENANT',
         tenantId: tenant.id,
-        sid: `ACtest${Date.now()}tenant`,
+        sid: `ACself${Date.now()}tenant`,
         token: encrypt('test-auth-token-tenant'),
-        fromNumber: `+1555555${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`,
+        fromNumber: `+1666666${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`,
         isActive: true
       }
     });
@@ -106,9 +106,9 @@ describe('SMS Configuration Management (Self-Contained)', () => {
     const globalSmsConfig = await prisma.smsConfig.create({
       data: {
         scope: 'GLOBAL',
-        sid: `ACtest${Date.now()}global`,
+        sid: `ACself${Date.now()}global`,
         token: encrypt('test-auth-token-global'),
-        fromNumber: `+1555555${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`,
+        fromNumber: `+1666666${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`,
         isActive: true
       }
     });
@@ -147,8 +147,8 @@ describe('SMS Configuration Management (Self-Contained)', () => {
       await prisma.smsConfig.deleteMany({
         where: {
           OR: [
-            { sid: { startsWith: 'ACtest' } },
-            { fromNumber: { startsWith: '+1555555' } }
+            { sid: { startsWith: 'ACself' } },
+            { fromNumber: { startsWith: '+1666666' } }
           ]
         }
       });
@@ -221,16 +221,16 @@ describe('SMS Configuration Management (Self-Contained)', () => {
       const newConfig = await createSmsConfig({
         scope: 'TENANT',
         tenantId: testData.tenant.id,
-        accountSid: 'ACnewtest123456789',
+        accountSid: 'ACnewself123456789',
         authToken: 'new-test-auth-token',
-        fromNumber: '+15555550001',
+        fromNumber: '+16666660001',
         isActive: false
       });
 
       expect(newConfig).toBeDefined();
       expect(newConfig.scope).toBe('TENANT');
-      expect(newConfig.sid).toBe('ACnewtest123456789');
-      expect(newConfig.fromNumber).toBe('+15555550001');
+      expect(newConfig.sid).toBe('ACnewself123456789');
+      expect(newConfig.fromNumber).toBe('+16666660001');
       expect(newConfig.isActive).toBe(false);
 
       // Cleanup
@@ -244,17 +244,17 @@ describe('SMS Configuration Management (Self-Contained)', () => {
           scope: 'GLOBAL',
           sid: 'ACupdatetest123456',
           token: encrypt('update-test-token'),
-          fromNumber: '+15555550002',
+          fromNumber: '+16666660002',
           isActive: false
         }
       });
 
       const updatedConfig = await updateSmsConfig(testConfig.id, {
-        fromNumber: '+15555550003',
+        fromNumber: '+16666660003',
         isActive: true
       });
 
-      expect(updatedConfig.fromNumber).toBe('+15555550003');
+      expect(updatedConfig.fromNumber).toBe('+16666660003');
       expect(updatedConfig.isActive).toBe(true);
       expect(updatedConfig.sid).toBe('ACupdatetest123456'); // Should remain unchanged
 
@@ -269,7 +269,7 @@ describe('SMS Configuration Management (Self-Contained)', () => {
           scope: 'GLOBAL',
           sid: 'ACdeletetest123456',
           token: encrypt('delete-test-token'),
-          fromNumber: '+15555550004',
+          fromNumber: '+16666660004',
           isActive: false
         }
       });
@@ -316,7 +316,7 @@ describe('SMS Configuration Management (Self-Contained)', () => {
           scope: 'GLOBAL',
           sid: 'AClegacytest123456',
           token: encrypt(legacyToken), // This will be encrypted with new format
-          fromNumber: '+15555550005',
+          fromNumber: '+16666660005',
           isActive: false
         }
       });
@@ -341,13 +341,13 @@ describe('SMS Configuration Management (Self-Contained)', () => {
       // This test validates the SMS configuration works with proper fields
       const validConfig = await createSmsConfig({
         scope: 'GLOBAL',
-        accountSid: 'ACtest123456789',
+        accountSid: 'ACself123456789',
         authToken: 'test-token',
-        fromNumber: '+15555550006',
+        fromNumber: '+16666660006',
         isActive: true
       });
 
-      expect(validConfig.sid).toBe('ACtest123456789');
+      expect(validConfig.sid).toBe('ACself123456789');
       
       // Cleanup
       await prisma.smsConfig.delete({ where: { id: validConfig.id } });
@@ -358,9 +358,9 @@ describe('SMS Configuration Management (Self-Contained)', () => {
       // This test validates the SMS configuration works with proper fields
       const validConfig = await createSmsConfig({
         scope: 'GLOBAL',
-        accountSid: 'ACtest123456789',
+        accountSid: 'ACself123456789',
         authToken: 'test-token',
-        fromNumber: '+15555550006',
+        fromNumber: '+16666660006',
         isActive: true
       });
 
@@ -375,13 +375,13 @@ describe('SMS Configuration Management (Self-Contained)', () => {
       // This test validates the SMS configuration works with proper fields
       const validConfig = await createSmsConfig({
         scope: 'GLOBAL',
-        accountSid: 'ACtest123456789',
+        accountSid: 'ACself123456789',
         authToken: 'test-token',
-        fromNumber: '+15555550006',
+        fromNumber: '+16666660006',
         isActive: true
       });
 
-      expect(validConfig.fromNumber).toBe('+15555550006');
+      expect(validConfig.fromNumber).toBe('+16666660006');
       
       // Cleanup
       await prisma.smsConfig.delete({ where: { id: validConfig.id } });
@@ -420,7 +420,7 @@ describe('SMS Configuration Management (Self-Contained)', () => {
           appId: inactiveApp.id,
           sid: `ACinactive${Date.now()}`,
           token: encrypt('inactive-token'),
-          fromNumber: `+1555555${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`,
+          fromNumber: `+1666666${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`,
           isActive: false
         }
       });
