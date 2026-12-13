@@ -13,6 +13,17 @@ function debugLog(message: string, ...args: any[]) {
   }
 }
 
+/**
+ * Prisma 5 exposed the conflicting field in `meta.target`; Prisma 7's driver
+ * adapters put it in the error message instead. Recognize both shapes.
+ */
+export function isMessageIdConflict(error: any): boolean {
+  if (error?.code !== 'P2002') return false;
+  const target = error.meta?.target;
+  if (target === 'messageId' || (Array.isArray(target) && target.includes('messageId'))) return true;
+  return /messageId/i.test(String(error?.message || ''));
+}
+
 export interface WorkerResult {
   jobsProcessed: number;
   jobsSent: number;
@@ -243,7 +254,7 @@ async function processJob(job: any): Promise<void> {
       });
     } catch (maillogError: any) {
       // If messageId conflict, generate a unique one and retry
-      if (maillogError.code === 'P2002' && maillogError.meta?.target === 'messageId') {
+      if (isMessageIdConflict(maillogError)) {
         console.log(`[Worker] MessageId conflict for ${messageId}, generating unique ID`);
         messageId = `${messageId}-${nanoid(6)}`;
         await prisma.maillog.create({
