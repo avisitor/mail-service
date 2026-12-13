@@ -29,7 +29,7 @@ Before getting started, ensure you have the following installed:
 - **npm** or **yarn** package manager (npm comes with Node.js)
 
 ### Optional (for full testing):
-- **Chrome/Chromium browser** - Required for end-to-end tests with Puppeteer
+- **Chrome/Chromium browser** - Required for end-to-end tests with Playwright (at `/usr/bin/chromium-browser`)
 - **Docker** - For containerized database setup (alternative to local MySQL)
 
 ## Stack
@@ -1179,10 +1179,10 @@ npm test tests/sms-*.test.ts      # SMS tests only
 - **Backend Tests (245+ tests)**: Authentication, email, templates, APIs, security
 
 ### Prerequisites for Full Testing
-- **Chrome/Chromium browser**: Required for Puppeteer E2E tests
+- **Chrome/Chromium browser**: Required for Playwright E2E tests, at `/usr/bin/chromium-browser`
 - **MySQL database**: Required for integration tests (uses same DB as development)
 
-**Note**: E2E tests use Puppeteer which will automatically download Chromium if not found. The first test run may take longer as it downloads the browser.
+**Note**: E2E tests use `playwright-core` with the shared system Chromium at `/usr/bin/chromium-browser`; no browser is downloaded automatically. Verify it is installed and executable with `test -x /usr/bin/chromium-browser` — otherwise the browser launch fails with an "executable doesn't exist" error.
 
 ### SES Integration Tests
 

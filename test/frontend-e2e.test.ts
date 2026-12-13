@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { chromium, type Browser, type Page } from 'playwright-core';
 
-// End-to-End Browser Tests using Puppeteer
+// End-to-End Browser Tests using Playwright
 // Tests the complete frontend functionality in a real browser environment
 
 describe('End-to-End Browser Tests', () => {
