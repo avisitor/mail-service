@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
-import puppeteer, { Browser, Page } from 'puppeteer';
+import { chromium, type Browser, type Page } from 'playwright-core';
 
 // End-to-End Browser Tests using Puppeteer
 // Tests the complete frontend functionality in a real browser environment
@@ -14,8 +14,9 @@ describe('End-to-End Browser Tests', () => {
   beforeAll(async () => {
     if (skipE2E) return;
     
-    browser = await puppeteer.launch({
+    browser = await chromium.launch({
       headless: true,
+      executablePath: '/usr/bin/chromium-browser',
       args: ['--no-sandbox', '--disable-setuid-sandbox']
     });
   });
@@ -31,7 +32,7 @@ describe('End-to-End Browser Tests', () => {
     page = await browser.newPage();
     
     // Set a realistic viewport size
-    await page.setViewport({ width: 1024, height: 768 });
+    await page.setViewportSize({ width: 1024, height: 768 });
     
     // Mock the mail service frontend by creating a test HTML page
     const testHtml = `
@@ -256,33 +257,33 @@ describe('End-to-End Browser Tests', () => {
   describe.skipIf(skipE2E)('Basic Navigation', () => {
     it('should navigate between views using navigation buttons', async () => {
       // Start on compose view
-      const composeView = await page.$('#view-compose');
-      expect(await composeView?.evaluate(el => el.classList.contains('active'))).toBe(true);
+      const composeView = await page.locator('#view-compose');
+      expect(await composeView.evaluate(el => el.classList.contains('active'))).toBe(true);
       
       // Click on templates
-      await page.click('[data-view="templates"]');
+      await page.locator('[data-view="templates"]').click();
       
       // Verify templates view is now active
-      const templatesView = await page.$('#view-templates');
-      expect(await templatesView?.evaluate(el => el.classList.contains('active'))).toBe(true);
+      const templatesView = await page.locator('#view-templates');
+      expect(await templatesView.evaluate(el => el.classList.contains('active'))).toBe(true);
       
       // Verify compose view is hidden
-      expect(await composeView?.evaluate(el => el.classList.contains('active'))).toBe(false);
+      expect(await composeView.evaluate(el => el.classList.contains('active'))).toBe(false);
       
       // Check that templates button is active
-      const templatesBtn = await page.$('[data-view="templates"]');
-      expect(await templatesBtn?.evaluate(el => el.classList.contains('active'))).toBe(true);
+      const templatesBtn = await page.locator('[data-view="templates"]');
+      expect(await templatesBtn.evaluate(el => el.classList.contains('active'))).toBe(true);
     });
   });
 
   describe.skipIf(skipE2E)('Role-Based Access Control', () => {
     it('should enforce role-based visibility for superadmin', async () => {
       // Verify superadmin can see all buttons
-      const buttons = await page.$$('.navBtn');
-      expect(buttons).toHaveLength(4); // compose, templates, email-logs, tenants
+      const buttons = await page.locator('.navBtn');
+      expect(await buttons.count()).toBe(4); // compose, templates, email-logs, tenants
       
       // All buttons should be visible
-      for (const button of buttons) {
+      for (const button of await buttons.all()) {
         const isVisible = await button.evaluate(el => 
           window.getComputedStyle(el).display !== 'none'
         );
@@ -297,15 +298,15 @@ describe('End-to-End Browser Tests', () => {
       });
       
       // Verify tenants button is hidden
-      const tenantsBtn = await page.$('#tenantsBtn');
-      const isVisible = await tenantsBtn?.evaluate(el => 
+      const tenantsBtn = await page.locator('#tenantsBtn');
+      const isVisible = await tenantsBtn.evaluate(el => 
         window.getComputedStyle(el).display !== 'none'
       );
       expect(isVisible).toBe(false);
       
       // Verify other buttons are still visible
-      const composeBtn = await page.$('[data-view="compose"]');
-      const composeVisible = await composeBtn?.evaluate(el => 
+      const composeBtn = await page.locator('[data-view="compose"]');
+      const composeVisible = await composeBtn.evaluate(el => 
         window.getComputedStyle(el).display !== 'none'
       );
       expect(composeVisible).toBe(true);
@@ -339,13 +340,13 @@ describe('End-to-End Browser Tests', () => {
   describe.skipIf(skipE2E)('Form Functionality', () => {
     it('should validate form fields before submission', async () => {
       // Try to submit empty form
-      await page.click('#sendBtn');
+      await page.locator('#sendBtn').click();
       
       // Wait a bit for the validation to trigger
       await new Promise(resolve => setTimeout(resolve, 200));
       
       // Check for validation error - try multiple ways to get the content
-      const messageElement = await page.$('#composeMessage');
+      const messageElement = await page.locator('#composeMessage');
       const errorMessage = messageElement ? await messageElement.evaluate(el => el.textContent || el.innerHTML) : '';
       
       // If still empty, the form might prevent submission differently - just check that no success occurred
@@ -359,33 +360,33 @@ describe('End-to-End Browser Tests', () => {
 
     it('should submit form with valid data', async () => {
       // Fill out the form
-      await page.type('#recipientEmail', 'test@example.com');
-      await page.type('#emailSubject', 'Test Email Subject');
-      await page.type('#emailContent', 'This is a test email content.');
+      await page.locator('#recipientEmail').fill('test@example.com');
+      await page.locator('#emailSubject').fill('Test Email Subject');
+      await page.locator('#emailContent').fill('This is a test email content.');
       
       // Submit form
-      await page.click('#sendBtn');
+      await page.locator('#sendBtn').click();
       
       // Wait for success message
-      await page.waitForSelector('.success', { timeout: 5000 });
+      await page.locator('#composeMessage .success').waitFor({ timeout: 5000 });
       
-      const successMessage = await page.$eval('#composeMessage', el => el.textContent);
+      const successMessage = await page.locator('#composeMessage').evaluate(el => el.textContent);
       expect(successMessage).toContain('Email sent successfully to test@example.com');
     });
 
     it('should save drafts to localStorage', async () => {
       // Fill out form partially
-      await page.type('#recipientEmail', 'draft@example.com');
-      await page.type('#emailSubject', 'Draft Subject');
+      await page.locator('#recipientEmail').fill('draft@example.com');
+      await page.locator('#emailSubject').fill('Draft Subject');
       
       // Save draft
-      await page.click('#saveDraftBtn');
+      await page.locator('#saveDraftBtn').click();
       
       // Wait a bit for the action to complete
       await new Promise(resolve => setTimeout(resolve, 200));
       
       // Check for success message - try multiple ways
-      const messageElement = await page.$('#composeMessage');
+      const messageElement = await page.locator('#composeMessage');
       const successMessage = messageElement ? await messageElement.evaluate(el => el.textContent || el.innerHTML) : '';
       
       // Either check for success message or just verify the button was clicked
@@ -393,7 +394,7 @@ describe('End-to-End Browser Tests', () => {
         expect(successMessage).toContain('Draft saved');
       } else {
         // Alternative: verify the form still contains our data (draft was processed)
-        const emailValue = await page.$eval('#recipientEmail', el => (el as HTMLInputElement).value);
+        const emailValue = await page.locator('#recipientEmail').evaluate(el => (el as HTMLInputElement).value);
         expect(emailValue).toBe('draft@example.com');
       }
     });
@@ -402,8 +403,8 @@ describe('End-to-End Browser Tests', () => {
   describe.skipIf(skipE2E)('Visual Elements', () => {
     it('should have proper styling and layout', async () => {
       // Check that navigation bar exists and is styled
-      const topnav = await page.$('.topnav');
-      const topnavStyles = await topnav?.evaluate(el => {
+      const topnav = await page.locator('.topnav');
+      const topnavStyles = await topnav.evaluate(el => {
         const styles = window.getComputedStyle(el);
         return {
           background: styles.backgroundColor,
@@ -415,8 +416,8 @@ describe('End-to-End Browser Tests', () => {
       expect(topnavStyles?.padding).toBe('10px');
       
       // Check button styling (note: this tests the actual computed style which may be in hover state)
-      const navButton = await page.$('.navBtn');
-      const buttonStyles = await navButton?.evaluate(el => {
+      const navButton = page.locator('.navBtn').first();
+      const buttonStyles = await navButton.evaluate(el => {
         const styles = window.getComputedStyle(el);
         return {
           color: styles.color,
@@ -430,19 +431,19 @@ describe('End-to-End Browser Tests', () => {
 
     it('should update button states on navigation', async () => {
       // Initially compose should be active
-      let composeActive = await page.$eval('[data-view="compose"]', el => 
+      let composeActive = await page.locator('[data-view="compose"]').evaluate(el =>
         el.classList.contains('active')
       );
       expect(composeActive).toBe(true);
       
       // Click templates button
-      await page.click('[data-view="templates"]');
+      await page.locator('[data-view="templates"]').click();
       
       // Check button states updated
-      composeActive = await page.$eval('[data-view="compose"]', el => 
+      composeActive = await page.locator('[data-view="compose"]').evaluate(el =>
         el.classList.contains('active')
       );
-      const templatesActive = await page.$eval('[data-view="templates"]', el => 
+      const templatesActive = await page.locator('[data-view="templates"]').evaluate(el =>
         el.classList.contains('active')
       );
       
@@ -454,18 +455,18 @@ describe('End-to-End Browser Tests', () => {
   describe.skipIf(skipE2E)('Responsive Behavior', () => {
     it('should handle different viewport sizes', async () => {
       // Test mobile viewport
-      await page.setViewport({ width: 375, height: 667 });
+      await page.setViewportSize({ width: 375, height: 667 });
       
       // Check that elements are still accessible
-      const navButtons = await page.$$('.navBtn');
-      expect(navButtons.length).toBeGreaterThan(0);
+      const navButtons = await page.locator('.navBtn');
+      expect(await navButtons.count()).toBeGreaterThan(0);
       
       // Test desktop viewport
-      await page.setViewport({ width: 1920, height: 1080 });
+      await page.setViewportSize({ width: 1920, height: 1080 });
       
       // All elements should still be visible
-      const topnav = await page.$('.topnav');
-      const isVisible = await topnav?.evaluate(el => 
+      const topnav = await page.locator('.topnav');
+      const isVisible = await topnav.evaluate(el => 
         window.getComputedStyle(el).display !== 'none'
       );
       expect(isVisible).toBe(true);
@@ -475,12 +476,12 @@ describe('End-to-End Browser Tests', () => {
   describe.skipIf(skipE2E)('Keyboard Interactions', () => {
     it('should handle keyboard navigation', async () => {
       // Focus on the email input
-      await page.focus('#recipientEmail');
+      await page.locator('#recipientEmail').focus();
       
       // Type and verify
       await page.keyboard.type('keyboard@example.com');
       
-      const value = await page.$eval('#recipientEmail', el => (el as HTMLInputElement).value);
+      const value = await page.locator('#recipientEmail').evaluate(el => (el as HTMLInputElement).value);
       expect(value).toBe('keyboard@example.com');
       
       // Tab to next field
