@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 
-import puppeteer from 'puppeteer';
+import { chromium } from 'playwright-core';
 
 async function testRedirect() {
-  const browser = await puppeteer.launch({ 
+  const browser = await chromium.launch({
     headless: false,  // Show browser to see what happens
-    devtools: true    // Open devtools to see console
+    executablePath: '/usr/bin/chromium-browser',
+    args: ['--auto-open-devtools-for-tabs', '--no-sandbox', '--disable-setuid-sandbox'] // Open devtools to see console
   });
   
   try {
@@ -17,7 +18,7 @@ async function testRedirect() {
     });
     
     // Clear any existing sessionStorage
-    await page.evaluateOnNewDocument(() => {
+    await page.addInitScript(() => {
       try {
         sessionStorage.clear();
         console.log('[Test] Cleared sessionStorage');
@@ -27,7 +28,7 @@ async function testRedirect() {
     });
     
     console.log('[Test] Navigating to UI...');
-    await page.goto('http://localhost:3100/ui/', { waitUntil: 'networkidle0' });
+    await page.goto('http://localhost:3100/ui/', { waitUntil: 'networkidle' });
     
     // Wait a bit to see what happens
     await new Promise(resolve => setTimeout(resolve, 3000));
